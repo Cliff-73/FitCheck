@@ -267,6 +267,11 @@
     <div class="spinner"></div>
     <h2 style="text-align: center;">Identifying item...</h2>
   </div>
+  <div id="page-wardrobe-failed" class="page" style="justify-content: center; align-items: center; text-align: center;">
+    <div style="font-size: 44px;">⚠️</div>
+    <h2 style="margin-top: 12px;">Identification failed</h2>
+    <p class="muted">Please enter your item details manually...</p>
+  </div>
 
   <div id="page-wardrobe-manual" class="page">
     <div class="steps">MANUAL ENTRY</div>
@@ -499,7 +504,9 @@
     setTimeout(() => {
       if (wardrobeActionType === 'camera') {
         // 拍照演示失败，去手动输入
-        goTo('page-wardrobe-manual');
+                // 拍照演示失败，先显示识别失败页，再自动去手动输入
+        goTo('page-wardrobe-failed');
+        setTimeout(() => goTo('page-wardrobe-manual'), 1500);
       } else {
         // 上传演示成功，去查重
         pendingItem = { name: 'White T-shirt', cat: 'Tops', color: 'White' };
