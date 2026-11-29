@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FitCheck — Complete Prototype</title>
+  <style>
+    /* 🟢 全局 UI 风格 */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #eaf3f0; color: #0f2f27;
+      font: 15px system-ui, sans-serif;
+      display: flex; justify-content: center; align-items: center; min-height: 100vh;
+    }
+    main {
+      width: 100%; max-width: 460px; min-height: 100vh;
+      margin: auto; background: #fff; padding: 24px 22px 40px;
+      display: flex; flex-direction: column; position: relative;
+      box-shadow: 0 0 20px rgba(0,0,0,0.05);
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #e0ece8; padding-bottom: 16px; margin-bottom: 24px;
+    }
+    .brand { font-size: 23px; font-weight: 800; }
+    button, input, select { font: inherit; }
+    button {
+      cursor: pointer; border: 1px solid #cde2da; background: white;
+      color: #0f2f27; border-radius: 12px; padding: 13px 16px; transition: all 0.2s;
+    }
+    button:hover { background: #e5f5ef; }
+    button.primary { background: #009473; color: white; border-color: #009473; }
+    button.primary:hover { background: #00755b; }
+    .stack { display: grid; gap: 12px; }
+    .card { padding: 18px; border: 1px solid #d6e8e1; border-radius: 16px; margin: 16px 0; }
+    h1 { font-size: 27px; line-height: 1.2; margin: 0 0 10px; }
+    h2 { font-size: 18px; margin-top: 0; }
+    p { line-height: 1.6; }
+    .muted { color: #5a7a70; font-size: 13px; }
+    .steps { font-size: 12px; color: #6a8a80; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+    
+    /* 输入框统一样式 */
+    input, select {
+      width: 100%; padding: 13px; border: 1px solid #c2dcd3;
+      border-radius: 9px; margin-bottom: 16px; background: white; color: #0f2f27;
+    }
+    label { font-size: 13px; font-weight: 650; margin-bottom: 6px; display: block; }
+
+    /* 图片/图形展示区 */
+    .art {
+      background: #f1f7f4; border-radius: 12px; display: flex;
+      align-items: center; justify-content: center; height: 250px; margin: 20px 0;
+      border: 1px solid #e0ece8; overflow: hidden;
+    }
+    .art img { width: 100%; height: 100%; object-fit: contain; }
+    .art svg { width: 120px; height: 120px; }
+    .art .grid-img { height: 100px; width: 100px; margin: 0; }
+
+    /* 加载动画 */
+    .spinner {
+      width: 38px; height: 38px; border: 4px solid #cdeee3;
+      border-top-color: #009473; border-radius: 50%;
+      animation: spin 0.7s infinite linear; margin: 35px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 页面控制 */
+    .page { display: none; flex-direction: column; flex-grow: 1; }
+    .page.active { display: flex; }
+
+    /* 弹窗样式 */
+    .popup {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.4); display: none; justify-content: center; align-items: center;
+      border-radius: 8px; z-index: 100; padding: 20px;
+    }
+    .popup-content { background: white; padding: 24px; border-radius: 16px; text-align: center; box-shadow: 0 10px 20px rgba(0,0,0,0.1); width: 100%; }
+
+    /* Wardrobe 专用样式 */
+    .wardrobe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+    .wardrobe-item { text-align: left; padding: 12px; border-radius: 12px; border: 1px solid #d6e8e1; background: white; }
+    .wardrobe-item .art { height: 100px; margin: 0 0 10px 0; }
+    .badge { display: inline-block; font-size: 11px; background: #e3f1ec; border-radius: 6px; padding: 5px 8px; margin-bottom: 15px; color: #5a7a70; }
+    .new { color: #007a5f; font-size: 11px; font-weight: 700; }
+    .error { color: #a02d25; font-size: 13px; min-height: 20px; }
+
+
+    .plan-popup { align-items: flex-start; overflow-y: auto; }
+    .plan-popup .popup-content { text-align: left; margin: auto 0; padding: 22px 18px; }
+    .plan-popup h2 { font-size: 22px; margin-bottom: 6px; }
+    .plan-card { border-radius: 16px; padding: 16px; margin-top: 14px; border: 1px solid #d6e8e1; background: #e5f5ef; }
+    .plan-card.plus { border: none; background: linear-gradient(120deg, #8be3c4 0%, #3cc29c 55%, #009473 100%); }
+    .plan-tag { display: inline-block; background: #009473; color: #fff; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 6px 12px; }
+    .plan-price { font-size: 30px; font-weight: 800; margin: 12px 0 0; line-height: 1.1; }
+    .plan-per { font-size: 12px; color: #5a7a70; margin: 4px 0 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(15,47,39,0.15); }
+    .plan-card ul { list-style: none; margin: 0 0 14px; padding: 0; }
+    .plan-card li { font-size: 14px; line-height: 1.5; padding-left: 16px; position: relative; margin-bottom: 6px; }
+    .plan-card li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #009473; position: absolute; left: 0; top: 7px; }
+    .plan-card button { width: 100%; }
+    .plan-badge { text-align: center; font-size: 12px; color: #007a5f; font-weight: 700; margin: -24px 0 24px; }
+
+    footer { margin-top: auto; border-top: 1px solid #e0ece8; padding-top: 14px; font-size: 11px; color: #78948b; text-align: center; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="brand">FitCheck</span>
+    <button class="small" onclick="resetAll()">Reset demo</button>
+  </header>
+
+  <!-- ==================== 1. 主页面 ==================== -->
+  <div id="page-main" class="page active">
+    <div class="steps">MAIN MENU</div>
+    <h1 style="text-align: center; margin-top: 20px;">Welcome to<br>FitCheck</h1>
+    <p class="muted" style="text-align: center; margin-bottom: 40px;">Your wardrobe, thoughtfully organised.</p>
+    <div id="plan-badge" class="plan-badge"></div>
+
+    <div class="stack">
+      <button onclick="goTo('page-signup')">Account Setting</button>
+      <button class="primary" onclick="checkFittingRoomAccess()">Online Fitting Room</button>
+      <button onclick="initWardrobe(); goTo('page-wardrobe')">Online Wardrobe</button>
+    </div>
+  </div>
+
+  <!-- ==================== 2. Account Setting 流程 ==================== -->
+  <div id="page-signup" class="page">
+    <div class="steps">ACCOUNT SETTING</div>
+    <h1>Create an account</h1>
+    <p class="muted" style="margin-bottom: 20px;">Please enter your details to continue.</p>
+
+    <label>Username</label>
+    <input type="text" placeholder="e.g. johndoe">
+    <label>Email</label>
+    <input type="email" placeholder="john@example.com">
+    <label>Password</label>
+    <input type="password" placeholder="••••••••">
+
+    <div class="stack" style="margin-top: 15px;">
+      <button class="primary" onclick="showPopup('popup-ask-profile')">Confirm</button>
+      <button onclick="goTo('page-main')" style="border:none; color: #5a7a70;">Cancel</button>
+    </div>
+  </div>
+
+  <div id="popup-ask-profile" class="popup">
+    <div class="popup-content">
+      <h2>Create Body Profile?</h2>
+      <p class="muted">A body profile is required to unlock the Virtual Fitting Room. Do you want to create one now?</p>
+      <div class="stack" style="margin-top: 20px;">
+        <button class="primary" onclick="closePopup('popup-ask-profile'); goTo('page-photo')">Yes, create now</button>
+        <button onclick="closePopup('popup-ask-profile'); showPopup('popup-locked')">No, skip</button>
+        <button onclick="closePopup('popup-ask-profile')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="popup-locked" class="popup">
+    <div class="popup-content">
+      <h2>🔒 Fitting Room Locked</h2>
+      <p class="muted">You can still use the Online Wardrobe, but you won't be able to use the Virtual Fitting Room without a body profile.</p>
+      <button class="primary" style="margin-top: 20px; width: 100%;" onclick="closePopup('popup-locked'); goTo('page-main'); showPopup('popup-plans')">OK, got it</button>
+    </div>
+  </div>
+
+  <div id="page-photo" class="page">
+    <div class="steps">BODY PROFILE · STEP 1</div>
+    <h1>Upload full-body photo</h1>
+    <p>Please provide a clear photo of your body to help the AI build an accurate model.</p>
+    <div class="stack" style="margin-top: 30px;">
+      <button class="primary" onclick="goTo('page-photo-preview')">📸 Take Photo</button>
+      <button onclick="goTo('page-photo-preview')">📷 Upload Photo</button>
+      <button onclick="goTo('page-signup')" style="border:none; color:#5a7a70;">Back</button>
+    </div>
+  </div>
+
+  <div id="page-photo-preview" class="page">
+    <div class="steps">PREVIEW PHOTO</div>
+    <h1>Preview your photo</h1>
+    <div class="art">
+      <img src="girl.jpg" alt="User Body Photo" onerror="this.src='https://via.placeholder.com/300x400?text=Add+girl.jpg'">
+    </div>
+    <div class="stack">
+      <button class="primary" onclick="goTo('page-metrics')">Upload the photo</button>
+      <button onclick="goTo('page-photo')">Choose another photo</button>
+      <button onclick="goTo('page-photo')">Cancel</button>
+    </div>
+  </div>
+
+  <div id="page-metrics" class="page">
+    <div class="steps">BODY PROFILE · STEP 2</div>
+    <h1>Body Metrics</h1>
+    <div style="display: flex; gap: 10px;">
+      <div style="flex: 1;"><label>Height (cm)</label><input type="number" placeholder="e.g. 165"></div>
+      <div style="flex: 1;"><label>Weight (kg)</label><input type="number" placeholder="e.g. 55"></div>
+    </div>
+    <label>Body Shape</label>
+    <select><option>Apple</option><option>Pear</option><option>Hourglass</option><option>H-Shape</option><option>Inverted Triangle</option></select>
+    <label>Skin Tone</label>
+    <select><option>Cool White</option><option>Olive</option><option>Warm Light</option><option>Warm Medium</option><option>Dark</option></select>
+    <div class="stack" style="margin-top: 20px;">
+      <button class="primary" onclick="goTo('page-profile-loading')">Confirm</button>
+      <button onclick="goTo('page-photo-preview')">Back</button>
+    </div>
+  </div>
+
+  <div id="page-profile-loading" class="page" style="justify-content: center; align-items: center;">
+    <div class="spinner"></div>
+    <h2 style="text-align: center;">Scanning Photo & Metrics...</h2>
+  </div>
+
+  <div id="page-review-avatar" class="page">
+    <div class="steps">PROFILE GENERATED</div>
+    <h1>Your Virtual Model</h1>
+    <div class="art">
+      <img src="girl.jpg" alt="Generated Avatar" onerror="this.src='https://via.placeholder.com/300x400?text=Add+girl.jpg'">
+    </div>
+    <p style="text-align: center;">Does this model represent you accurately?</p>
+    <div class="stack" style="margin-top: 20px;">
+      <button class="primary" onclick="finishProfileCreation()">Looks good, no changes</button>
+      <button onclick="goTo('page-metrics')">Adjust my metrics</button>
+    </div>
+  </div>
+
+  <div id="page-profile-success" class="page">
+    <div class="steps">SUCCESS</div>
+    <h1>Profile Created! ✅</h1>
+    <p>Your body profile is now securely saved. You have unlocked the Virtual Fitting Room.</p>
+    <button class="primary" style="margin-top: 30px;" onclick="goTo('page-main'); showPopup('popup-plans')">Continue</button>
+  </div>
+
+  <!-- ==================== 3. Online Wardrobe (队友的功能) ==================== -->
+  <div id="page-wardrobe" class="page">
+    <div class="steps">MY WARDROBE</div>
+    <h1>My Wardrobe</h1>
+    <div class="row" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+      <div><span style="font-size:28px; font-weight:750;" id="wardrobe-count">0</span> items</div>
+      <button class="primary" onclick="goTo('page-add-item')">+ Add item</button>
+    </div>
+    <div id="wardrobe-grid" class="wardrobe-grid"></div>
+    <button style="margin-top: auto; border:none;" onclick="goTo('page-main')">Back to Main Menu</button>
+  </div>
+
+  <div id="page-add-item" class="page">
+    <div class="steps">ADD ITEM</div>
+    <h1>Add an item</h1>
+    <div class="stack" style="margin-top:30px;">
+      <button class="primary" onclick="startWardrobeScan('upload')">📸 Upload Photo</button>
+      <button onclick="startWardrobeScan('camera')">📷 Take Photo</button>
+      <button onclick="goTo('page-wardrobe')">Cancel</button>
+    </div>
+  </div>
+
+  <div id="page-wardrobe-preview" class="page">
+    <div class="steps">PREVIEW PHOTO</div>
+    <h1>Preview photo</h1>
+    <div class="art">
+      <svg viewBox="0 0 120 120"><path d="M39 18L18 29L7 52L27 63L35 48V107H85V48L93 63L113 52L102 29L81 18Q60 32 39 18Z" fill="#fff" stroke="#5b7f73" stroke-width="2" /></svg>
+    </div>
+    <div class="stack">
+      <button class="primary" onclick="handleWardrobeScan()">Scan item</button>
+      <button onclick="goTo('page-add-item')">Choose another photo</button>
+      <button onclick="goTo('page-wardrobe')">Cancel</button>
+    </div>
+  </div>
+
+  <div id="page-wardrobe-scanning" class="page" style="justify-content: center; align-items: center;">
+    <div class="spinner"></div>
+    <h2 style="text-align: center;">Identifying item...</h2>
+  </div>
+
+  <div id="page-wardrobe-manual" class="page">
+    <div class="steps">MANUAL ENTRY</div>
+    <h1>Enter item details</h1>
+    <label>Item name</label>
+    <input type="text" id="w-name" placeholder="e.g. Blue Jeans">
+    <label>Category</label>
+    <select id="w-cat"><option>Tops</option><option>Bottoms</option><option>Outerwear</option></select>
+    <label>Colour</label>
+    <select id="w-color"><option>White</option><option>Black</option><option>Blue</option><option>Grey</option></select>
+    <p id="w-error" class="error"></p>
+    <div class="stack" style="margin-top: 20px;">
+      <button class="primary" onclick="submitManualItem()">Check & save</button>
+      <button onclick="goTo('page-wardrobe')">Cancel</button>
+    </div>
+  </div>
+
+  <div id="page-wardrobe-checking" class="page" style="justify-content: center; align-items: center;">
+    <div class="spinner"></div>
+    <h2>Checking wardrobe for duplicates...</h2>
+  </div>
+
+  <div id="page-wardrobe-similar" class="page">
+    <div class="steps">SIMILAR ITEM FOUND</div>
+    <h1>Similar item found</h1>
+    <p>You already have a similar item. Add anyway?</p>
+    <div class="card" id="similar-item-display"></div>
+    <div class="stack">
+      <button class="primary" onclick="saveWardrobeItem()">Add anyway</button>
+      <button onclick="goTo('page-wardrobe')">Cancel</button>
+    </div>
+  </div>
+
+  <div id="page-wardrobe-nomatch" class="page">
+    <div class="steps">NO MATCH FOUND</div>
+    <h1>No similar item found</h1>
+    <div class="card" id="nomatch-item-display"></div>
+    <div class="stack">
+      <button class="primary" onclick="saveWardrobeItem()">Add to wardrobe</button>
+      <button onclick="goTo('page-wardrobe')">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ==================== 4. Online Fitting Room (你的功能) ==================== -->
+  <div id="page-fitting" class="page">
+    <div class="steps">VIRTUAL FITTING ROOM</div>
+    <h1>Try on clothes</h1>
+    <p>Upload or take a photo of the clothing item you want to try on.</p>
+    <div class="stack" style="margin-top: 30px;">
+      <button class="primary" onclick="goToFittingPreview('upload')">📸 Upload Photo</button>
+      <button onclick="goToFittingPreview('camera')">📷 Take Photo</button>
+      <button onclick="goTo('page-main')" style="border:none; color: #5a7a70;">Back to Main Menu</button>
+    </div>
+  </div>
+
+  <div id="page-fitting-preview" class="page">
+    <div class="steps">PREVIEW PHOTO</div>
+    <h1>Preview photo</h1>
+    <div class="art">
+      <svg viewBox="0 0 120 120"><path d="M39 18L18 29L7 52L27 63L35 48V107H85V48L93 63L113 52L102 29L81 18Q60 32 39 18Z" fill="#fff" stroke="#5b7f73" stroke-width="2" /></svg>
+    </div>
+    <p class="muted" id="fitting-preview-desc"></p>
+    <div class="stack" style="margin-top: 20px;">
+      <button class="primary" onclick="handleFittingScan()">Scan item</button>
+      <button onclick="goTo('page-fitting')">Choose another photo</button>
+      <button onclick="goTo('page-fitting')">Cancel</button>
+    </div>
+  </div>
+
+  <div id="popup-fitting-fail" class="popup">
+    <div class="popup-content">
+      <h2>Couldn't identify item</h2>
+      <p class="muted">Please provide an E-commerce link for us to extract the size data.</p>
+      <input type="text" placeholder="Paste link here (e.g. zara.com)">
+      <div class="stack">
+        <button class="primary" onclick="closePopup('popup-fitting-fail'); goTo('page-fitting-loading'); simulateFittingLoading('Web Scraping Link...')">Submit Link</button>
+        <button onclick="closePopup('popup-fitting-fail'); goTo('page-fitting')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-fitting-loading" class="page" style="justify-content: center; align-items: center;">
+    <div class="spinner"></div>
+    <h2 id="fitting-loading-text" style="text-align: center;">Analyzing Size & Fabric...</h2>
+  </div>
+
+  <div id="page-fitting-report" class="page">
+    <div class="steps">FIT REPORT</div>
+    <h1>Analysis Complete</h1>
+    <div class="card" style="background: #e5f5ef;">
+      <p><strong>Status:</strong> Fits Perfectly ✅</p>
+      <p><strong>Fabric:</strong> Cotton blend, slightly stretchy.</p>
+      <p><strong>Analysis:</strong> Based on your body profile, the M size provides a comfortable fit.</p>
+    </div>
+    <button class="primary" style="margin-top: 20px;" onclick="goTo('page-fitting-avatar')">Next: View Virtual Try-On</button>
+  </div>
+
+  <div id="page-fitting-avatar" class="page">
+    <div class="steps">VIRTUAL TRY-ON</div>
+    <h1>Your 2D Avatar</h1>
+    <div class="art" style="height: 350px; background: #fff;">
+      <img src="girl.jpg" alt="Avatar" onerror="this.src='https://via.placeholder.com/300x400?text=Add+girl.jpg'">
+    </div>
+    <button class="primary" style="margin-top: auto;" onclick="goTo('page-main')">Complete & Finish</button>
+  </div>
+
+  <div id="popup-no-profile" class="popup">
+    <div class="popup-content">
+      <h2>⚠️ Notice</h2>
+      <p>Please create a body profile first in Account Settings.</p>
+      <button class="primary" onclick="closePopup('popup-no-profile')">OK</button>
+    </div>
+  </div>
+
+  <div id="popup-plans" class="popup plan-popup">
+    <div class="popup-content">
+      <h2>Choose your plan</h2>
+      <p class="muted">Affordable entry for students, with an optional upgrade for frequent shoppers. You can change this later.</p>
+      <div class="plan-card">
+        <span class="plan-tag">Free Plan</span>
+        <div class="plan-price">HK$0</div>
+        <div class="plan-per">per month</div>
+        <ul><li>Online wardrobe &amp; body profile</li><li>30 virtual try-ons / month</li><li>Basic fit report &amp; 2D avatar</li></ul>
+        <button onclick="choosePlan('Free')">Continue with Free</button>
+      </div>
+      <div class="plan-card plus">
+        <span class="plan-tag">FitCheck Plus</span>
+        <div class="plan-price">HK$28</div>
+        <div class="plan-per">per month</div>
+        <ul><li>All Free Plan features</li><li>Unlimited virtual try-ons / month</li><li>Advanced outfit matching</li></ul>
+        <button class="primary" onclick="choosePlan('Plus')">Get FitCheck Plus</button>
+      </div>
+      <button style="width:100%; margin-top:14px; border:none; color:#5a7a70;" onclick="choosePlan(null)">Maybe later</button>
+    </div>
+  </div>
+
+  <footer>
+    University prototype · Simulated AI responses
+  </footer>
+</main>
+
+<script>
+  // ==================== 全局状态 ====================
+  let hasBodyProfile = false; 
+  let fittingActionType = ''; 
+  let wardrobeItems = [];
+  let pendingItem = null;
+  let currentPlan = null;
+
+  // ==================== 通用导航 ====================
+  function goTo(pageId) {
+    document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+    window.scrollTo(0, 0);
+    
+    // 页面特定的加载逻辑
+    if (pageId === 'page-profile-loading') {
+      setTimeout(() => goTo('page-review-avatar'), 2000);
+    }
+  }
+
+  function showPopup(id) { document.getElementById(id).style.display = 'flex'; }
+  function closePopup(id) { document.getElementById(id).style.display = 'none'; }
+
+  // ==================== Account Setting 逻辑 ====================
+  function finishProfileCreation() {
+    hasBodyProfile = true;
+    goTo('page-profile-success');
+  }
+
+  function checkFittingRoomAccess() {
+    if (!hasBodyProfile) {
+      showPopup('popup-no-profile');
+    } else {
+      goTo('page-fitting');
+    }
+  }
+
+  function itemArt(item) {
+    const fills = { White: '#ffffff', Black: '#2b2b2b', Blue: '#4a78b5', Grey: '#9ca3a8' };
+    const fill = fills[item.color] || '#ffffff';
+    const shapes = {
+      Tops: 'M39 18L18 29L7 52L27 63L35 48V107H85V48L93 63L113 52L102 29L81 18Q60 32 39 18Z',
+      Bottoms: 'M36 12H84L92 108H64L60 52L56 108H28Z',
+      Outerwear: 'M42 14L16 28L8 62L28 68L32 108H88L92 68L112 62L104 28L78 14L60 30Z'
+    };
+    const d = shapes[item.cat] || shapes.Tops;
+    return `<svg viewBox="0 0 120 120"><path d="${d}" fill="${fill}" stroke="#5b7f73" stroke-width="2" stroke-linejoin="round" /></svg>`;
+  }
+
+  function choosePlan(plan) {
+    closePopup('popup-plans');
+    if (plan) currentPlan = plan;
+    const badge = document.getElementById('plan-badge');
+    badge.innerText = currentPlan ? (currentPlan === 'Plus' ? 'Plan: FitCheck Plus' : 'Plan: Free') : '';
+    goTo('page-main');
+  }
+
+  // ==================== Wardrobe 逻辑 ====================
+  function initWardrobe() {
+    // 如果衣柜为空，初始化几个默认衣物
+    if (wardrobeItems.length === 0) {
+      wardrobeItems = [
+        { name: 'White T-shirt', cat: 'Tops', color: 'White' },
+        { name: 'Black Trousers', cat: 'Bottoms', color: 'Black' }
+      ];
+    }
+    renderWardrobe();
+  }
+
+  function renderWardrobe() {
+    document.getElementById('wardrobe-count').innerText = wardrobeItems.length;
+    document.getElementById('wardrobe-grid').innerHTML = wardrobeItems.map(item => `
+      <div class="wardrobe-item">
+        <div class="art">${itemArt(item)}</div>
+        <strong>${item.name}</strong>
+        <div class="muted">${item.cat} · ${item.color}</div>
+      </div>
+    `).join('');
+  }
+
+  let wardrobeActionType = '';
+  function startWardrobeScan(type) {
+    wardrobeActionType = type;
+    goTo('page-wardrobe-preview');
+  }
+
+  function handleWardrobeScan() {
+    goTo('page-wardrobe-scanning');
+    setTimeout(() => {
+      if (wardrobeActionType === 'camera') {
+        // 拍照演示失败，去手动输入
+        goTo('page-wardrobe-manual');
+      } else {
+        // 上传演示成功，去查重
+        pendingItem = { name: 'White T-shirt', cat: 'Tops', color: 'White' };
+        goTo('page-wardrobe-checking');
+        setTimeout(() => {
+          goTo('page-wardrobe-similar');
+          document.getElementById('similar-item-display').innerHTML = `
+            <div class="art">${itemArt(pendingItem)}</div>
+            <strong>${pendingItem.name}</strong><p class="muted">${pendingItem.cat} · ${pendingItem.color} · Already owned</p>
+          `;
+        }, 1000);
+      }
+    }, 1000);
+  }
+
+  function submitManualItem() {
+    const name = document.getElementById('w-name').value.trim();
+    const cat = document.getElementById('w-cat').value;
+    const color = document.getElementById('w-color').value;
+    if (!name) { document.getElementById('w-error').innerText = 'Please enter a name.'; return; }
+    document.getElementById('w-error').innerText = '';
+    pendingItem = { name, cat, color };
+    goTo('page-wardrobe-checking');
+    setTimeout(() => {
+      goTo('page-wardrobe-nomatch');
+      document.getElementById('nomatch-item-display').innerHTML = `
+        <div class="art">${itemArt(pendingItem)}</div>
+        <strong>${pendingItem.name}</strong><p class="muted">${pendingItem.cat} · ${pendingItem.color}</p>
+      `;
+    }, 1000);
+  }
+
+  function saveWardrobeItem() {
+    if (!pendingItem) return;
+    wardrobeItems.push({ ...pendingItem });
+    pendingItem = null;
+    document.getElementById('w-name').value = '';
+    goTo('page-wardrobe');
+    renderWardrobe();
+  }
+
+  // ==================== Fitting Room 逻辑 ====================
+  function goToFittingPreview(type) {
+    fittingActionType = type;
+    document.getElementById('fitting-preview-desc').innerText = type === 'upload' ? 'Clear clothing sample' : 'Blurred clothing sample';
+    goTo('page-fitting-preview');
+  }
+
+  function handleFittingScan() {
+    if (fittingActionType === 'upload') {
+      goTo('page-fitting-loading');
+      simulateFittingLoading('Extracting Size Data...');
+    } else {
+      showPopup('popup-fitting-fail');
+    }
+  }
+
+  function simulateFittingLoading(text) {
+    document.getElementById('fitting-loading-text').innerText = text;
+    setTimeout(() => goTo('page-fitting-report'), 1500);
+  }
+
+  // ==================== 重置演示 ====================
+  function resetAll() {
+    hasBodyProfile = false;
+    wardrobeItems = [];
+    pendingItem = null;
+    currentPlan = null;
+    document.getElementById('plan-badge').innerText = '';
+    closePopup('popup-plans');
+    goTo('page-main');
+  }
+</script>
+</body>
+</html>
